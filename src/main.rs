@@ -36,6 +36,9 @@ struct Args {
     /// Disable the notification-area icon (automation/headless use).
     #[arg(long)]
     no_tray: bool,
+    /// Apply the Editor's automatic rules and save the selected file in place.
+    #[arg(long, requires = "path", conflicts_with = "mediainfo_worker")]
+    edit: bool,
     /// Open a media file or folder selected in Explorer.
     path: Option<PathBuf>,
 }
@@ -48,9 +51,14 @@ struct Assets;
 async fn main() -> Result<()> {
     let args = Args::parse();
     let interactive = !args.background && args.mediainfo_worker.is_none();
+    let error_title = if args.edit {
+        "Tracksmith Edit"
+    } else {
+        "Tracksmith could not start"
+    };
     run(args).await.inspect_err(|error| {
         if interactive {
-            tracksmith::desktop::show_error(&format!("Tracksmith could not start: {error:#}"));
+            tracksmith::desktop::show_error(&format!("{error_title}: {error:#}"));
         }
     })
 }
@@ -67,6 +75,14 @@ async fn run(args: Args) -> Result<()> {
         }
     });
     let Some(instance) = tracksmith::lifecycle::Instance::acquire(&dir)? else {
+        if args.edit {
+            let changed = tracksmith::lifecycle::forward_edit(
+                &dir,
+                path.as_deref().context("Select a media file")?,
+            )?;
+            println!("{changed} properties changed");
+            return Ok(());
+        }
         return tracksmith::lifecycle::forward(&dir, path.as_deref(), args.background);
     };
     let logs = dir.join("logs");
@@ -89,6 +105,13 @@ async fn run(args: Args) -> Result<()> {
         )
         .init();
     let config = Config::load(&dir)?;
+    if args.edit {
+        let mut engine = tracksmith::media::Engine::new(&config, dir)?;
+        let changed =
+            engine.apply_editor_defaults(path.as_deref().context("Select a media file")?)?;
+        println!("{changed} properties changed");
+        return Ok(());
+    }
     let env_port = std::env::var("TRACKSMITH_PORT")
         .ok()
         .map(|value| value.parse::<u16>())
@@ -98,7 +121,7 @@ async fn run(args: Args) -> Result<()> {
     anyhow::ensure!(port != 0, "Port must be between 1 and 65535");
     let authority = format!("127.0.0.1:{port}");
     let origin = format!("http://{authority}");
-    let token = uuid::Uuid::new_v4().to_string();
+    let token = instance.browser_token()?;
     let launch_key = uuid::Uuid::new_v4().to_string();
     let desktop = Arc::new(tracksmith::lifecycle::Desktop::new(
         format!("{origin}/#token={token}"),
@@ -149,7 +172,7 @@ async fn run(args: Args) -> Result<()> {
             dir.clone(),
         ))
     };
-    // Deliberately outside tracing: the session credential must not enter routine logs.
+    // Deliberately outside tracing: the browser credential must not enter routine logs.
     println!("Open Tracksmith: {origin}/#token={token}");
     println!("Closing the browser leaves Tracksmith running. Exit from the tray or Settings.");
     if !args.background {

@@ -43,6 +43,8 @@ Writes change original files in place. Metadata records are not backups.
 Optional Windows startup and Explorer context menus are in Settings. Portable
 users should keep the executable in a stable location before enabling them,
 and disable them before moving/deleting it. Configuration remains in AppData.
+Enable Explorer context menu in Settings for Tracksmith Edit. In Windows 11,
+hold Shift while right-clicking an MKV or MKA. See docs/EXPLORER.md.
 
 Command line: tracksmith.exe [--background] [--no-tray] [--port NUMBER] [PATH]
 A second invocation reuses the existing instance for that configuration folder.

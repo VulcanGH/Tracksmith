@@ -34,7 +34,7 @@ pub struct Status {
     pub editing_available: bool,
     pub engine: EngineStatus,
 }
-#[derive(Serialize, ToSchema)]
+#[derive(Serialize, Deserialize, ToSchema)]
 pub struct ApiError {
     pub message: String,
 }
@@ -375,11 +375,7 @@ async fn desktop_launch(
     headers: axum::http::HeaderMap,
     Json(input): Json<LaunchRequest>,
 ) -> Result<Json<bool>, StatusCode> {
-    if headers
-        .get("x-tracksmith-launch")
-        .and_then(|v| v.to_str().ok())
-        != Some(state.desktop.launch_key.as_str())
-    {
+    if !native_launch(&state, &headers) {
         return Err(StatusCode::FORBIDDEN);
     }
     if let Some(path) = input.path {
@@ -390,6 +386,31 @@ async fn desktop_launch(
     }
     Ok(Json(true))
 }
+fn native_launch(state: &AppState, headers: &axum::http::HeaderMap) -> bool {
+    headers
+        .get("x-tracksmith-launch")
+        .and_then(|value| value.to_str().ok())
+        == Some(state.desktop.launch_key.as_str())
+}
+async fn desktop_edit(
+    State(state): State<Arc<AppState>>,
+    headers: axum::http::HeaderMap,
+    Json(input): Json<OpenRequest>,
+) -> Response {
+    if !native_launch(&state, &headers) {
+        return StatusCode::FORBIDDEN.into_response();
+    }
+    let slots = state.analysis_slots.clone();
+    execute(state, move |engine| {
+        let _slot = slots
+            .try_acquire()
+            .map_err(|_| anyhow::anyhow!("Technical analysis is running; wait for it to finish"))?;
+        engine.apply_editor_defaults(Path::new(&input.path))
+    })
+    .await
+    .into_response()
+}
+
 #[utoipa::path(get, path="/api/desktop/pending", responses((status=200,body=Vec<crate::lifecycle::LaunchItem>)))]
 async fn desktop_pending(
     State(state): State<Arc<AppState>>,
@@ -750,6 +771,7 @@ pub fn router(state: AppState) -> Router {
         .route("/api/batch/history", get(batch_history))
         .route("/api/batch/pick-file", post(batch_pick_file))
         .route("/api/desktop/launch", post(desktop_launch))
+        .route("/api/desktop/edit", post(desktop_edit))
         .route("/api/desktop/pending", get(desktop_pending))
         .route("/api/desktop/open", post(desktop_open))
         .route("/api/desktop/folder", post(desktop_folder))

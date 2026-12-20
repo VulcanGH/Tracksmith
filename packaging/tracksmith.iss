@@ -36,6 +36,7 @@ Source: "..\data\README.md"; DestDir: "{app}\notices"; DestName: "language-data.
 Source: "..\docs\NAMING.md"; DestDir: "{app}\docs"; Flags: ignoreversion
 Source: "..\docs\REAL-WORLD-TESTING.md"; DestDir: "{app}\docs"; Flags: ignoreversion
 Source: "..\docs\UPDATES.md"; DestDir: "{app}\docs"; Flags: ignoreversion
+Source: "..\docs\EXPLORER.md"; DestDir: "{app}\docs"; Flags: ignoreversion
 
 [Icons]
 Name: "{group}\Tracksmith"; Filename: "{app}\tracksmith.exe"
@@ -45,11 +46,11 @@ Name: "{group}\Uninstall Tracksmith"; Filename: "{uninstallexe}"
 Filename: "{app}\tracksmith.exe"; Description: "Open Tracksmith"; Flags: nowait postinstall skipifsilent runasoriginaluser
 
 [Code]
-procedure RemoveOwnedExplorerEntry(Suffix: String);
+procedure RemoveOwnedExplorerEntry(Suffix, Verb: String);
 var
   Key, Command, Prefix: String;
 begin
-  Key := 'Software\Classes\' + Suffix + '\shell\Tracksmith.Open';
+  Key := 'Software\Classes\' + Suffix + '\shell\Tracksmith.' + Verb;
   Prefix := '"' + ExpandConstant('{app}\tracksmith.exe') + '" ';
   if RegQueryStringValue(HKCU, Key + '\command', '', Command) then
     if CompareText(Copy(Command, 1, Length(Prefix)), Prefix) = 0 then
@@ -61,10 +62,12 @@ var
   Command, Expected: String;
 begin
   if CurUninstallStep = usUninstall then begin
-    RemoveOwnedExplorerEntry('SystemFileAssociations\.mkv');
-    RemoveOwnedExplorerEntry('SystemFileAssociations\.mka');
-    RemoveOwnedExplorerEntry('Directory');
-    RemoveOwnedExplorerEntry('Directory\Background');
+    RemoveOwnedExplorerEntry('SystemFileAssociations\.mkv', 'Open');
+    RemoveOwnedExplorerEntry('SystemFileAssociations\.mka', 'Open');
+    RemoveOwnedExplorerEntry('Directory', 'Open');
+    RemoveOwnedExplorerEntry('Directory\Background', 'Open');
+    RemoveOwnedExplorerEntry('SystemFileAssociations\.mkv', 'Edit');
+    RemoveOwnedExplorerEntry('SystemFileAssociations\.mka', 'Edit');
     Expected := '"' + ExpandConstant('{app}\tracksmith.exe') + '" --background';
     if RegQueryStringValue(HKCU, 'Software\Microsoft\Windows\CurrentVersion\Run', 'Tracksmith', Command) then
       if CompareText(Command, Expected) = 0 then

@@ -29,9 +29,9 @@ import { DesktopSettings } from "./components/desktop-settings";
 import { ActivityPage } from "./components/activity-page";
 import { UpdatesPanel } from "./components/updates-panel";
 import { holdUpdateTabLock } from "./lib/update-lock";
+import { bootstrapSession } from "./lib/session";
 import type { Edit, Inspection } from "./api/client";
 import {
-  bootstrapSession,
   getStatus,
   launchPage,
   getPending,
@@ -40,6 +40,11 @@ import {
 import "./styles.css";
 
 bootstrapSession();
+if (import.meta.env.PROD && "serviceWorker" in navigator) {
+  void navigator.serviceWorker.register("/service-worker.js").catch((error) => {
+    console.warn("Tracksmith could not enable offline reconnection.", error);
+  });
+}
 const queryClient = new QueryClient();
 type Theme = "system" | "light" | "dark";
 function readTheme(): Theme {
@@ -77,7 +82,8 @@ function App() {
     queryKey: ["status"],
     queryFn: getStatus,
     retry: false,
-    refetchInterval: 15000,
+    refetchInterval: 5000,
+    refetchIntervalInBackground: true,
   });
   const data = status.data;
   function cycleTheme() {

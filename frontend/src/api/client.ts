@@ -1,5 +1,6 @@
 import { z } from "zod";
 import type { components } from "./schema";
+import { finishLaunch, getSessionToken } from "../lib/session";
 
 export type Status = components["schemas"]["Status"];
 export const launchPage = new URLSearchParams(
@@ -23,32 +24,29 @@ const statusSchema: z.ZodType<Status> = z.object({
   }),
 });
 
-export function bootstrapSession() {
-  const params = new URLSearchParams(window.location.hash.slice(1));
-  const token = params.get("token");
-  if (token) {
-    sessionStorage.setItem("tracksmith.session", token);
-    history.replaceState(null, "", window.location.pathname);
-  }
-}
-
 export async function getStatus(): Promise<Status> {
-  const token = sessionStorage.getItem("tracksmith.session");
+  const token = getSessionToken();
   if (!token)
     throw new Error(
-      "Open the session link printed by Tracksmith to connect this tab.",
+      "Use Open Tracksmith in the tray to connect this browser.",
     );
   const response = await fetch("/api/status", {
     headers: { Authorization: `Bearer ${token}` },
     signal: AbortSignal.timeout(5000),
+  }).catch(() => {
+    throw new Error("Waiting for Tracksmith to start. This tab will retry automatically.");
   });
-  if (response.status === 401)
+  if (response.status === 401) {
+    finishLaunch(token, false);
     throw new Error(
-      "Session expired. Open the new link printed by Tracksmith.",
+      "Use Open Tracksmith in the tray to reconnect this browser.",
     );
+  }
   if (!response.ok)
     throw new Error(`Local service returned ${response.status}.`);
-  return statusSchema.parse(await response.json());
+  const status = statusSchema.parse(await response.json());
+  finishLaunch(token, true);
+  return status;
 }
 
 type Models = components["schemas"];
@@ -59,7 +57,7 @@ export type Plan = Models["Plan"];
 export type SaveReport = Models["SaveReport"];
 export type Property = Models["Property"];
 async function post<T>(path: string, body: unknown): Promise<T> {
-  const token = sessionStorage.getItem("tracksmith.session");
+  const token = getSessionToken();
   if (!token) throw new Error("Open the Tracksmith session link to connect.");
   // Writes deliberately have no client timeout: an active in-place save must finish.
   const response = await fetch(`/api/${path}`, {
@@ -140,7 +138,7 @@ export type Condition = Models["Condition"];
 export type RuleAction = Models["Action"];
 export type OverwritePolicy = Models["OverwritePolicy"];
 async function get<T>(path: string): Promise<T> {
-  const token = sessionStorage.getItem("tracksmith.session");
+  const token = getSessionToken();
   if (!token) throw new Error("Open the Tracksmith session link to connect.");
   const response = await fetch(`/api/${path}`, {
     headers: { Authorization: `Bearer ${token}` },

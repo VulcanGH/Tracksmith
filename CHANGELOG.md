@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.0.6
+
+- Pinned browser tabs reconnect when Tracksmith restarts on the same port.
+  After upgrading, open Tracksmith from the tray once, then reload the pinned
+  tab so the browser remembers the connection.
+- Add **Tracksmith Edit** for MKV and MKA files. It applies the active
+  profile's automatic Editor rules and saves the metadata in place with
+  verification. Enable **Explorer context menu** in Settings, then use
+  Shift + right-click on Windows 11. If the setting was already enabled,
+  turn it off and back on once to register the new command.
+
 ## 1.0.5
 
 - Add **Verify independently** to batch review rows with warnings or errors.

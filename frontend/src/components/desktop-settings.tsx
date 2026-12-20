@@ -47,9 +47,13 @@ export function DesktopSettings() {
             disabled={busy || !settings.data}
             onChange={(e) => void change("explorer", e.target.checked)}
           />{" "}
-          Explorer: Open in Tracksmith
+          Explorer context menu
         </label>
       </div>
+      <p className="muted">
+        Adds Open in Tracksmith and Tracksmith Edit under Show more options in
+        Windows 11. Tracksmith Edit applies your automatic rules and saves in place.
+      </p>
       <p className="muted">
         Applies to your Windows account using this executable’s current
         location. Keep portable copies in a stable folder before enabling.

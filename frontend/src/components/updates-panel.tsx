@@ -72,6 +72,9 @@ export function UpdatesPanel({ draftsClear }: { draftsClear: boolean }) {
     }
   }, []);
   useEffect(() => {
+    if (installing && data?.phase === "not_checked") window.location.reload();
+  }, [installing, data?.phase]);
+  useEffect(() => {
     const modal = dialog.current;
     if (!modal) return;
     if ((installing || restarting) && !modal.open) modal.showModal();
@@ -146,7 +149,7 @@ export function UpdatesPanel({ draftsClear }: { draftsClear: boolean }) {
         </p>
         <p className="muted">
           {restarting
-            ? "A new browser tab opens after the update. You can close this tab then."
+            ? "This tab will reconnect when Tracksmith starts."
             : "Your media files are not being changed."}
         </p>
       </dialog>

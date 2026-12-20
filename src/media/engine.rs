@@ -919,6 +919,58 @@ impl Engine {
         }
         Ok(preview)
     }
+    pub fn apply_editor_defaults(&mut self, path: &Path) -> Result<usize> {
+        let library = self.rule_library()?;
+        let profile = library
+            .profiles
+            .iter()
+            .find(|profile| profile.id == library.active_profile_id)
+            .context("Active rule profile is missing")?;
+        if !profile.auto_apply {
+            return Ok(0);
+        }
+        let profile_id = profile.id.clone();
+
+        let task = self.selected_inspection_task(path)?;
+        let document = task.run()?;
+        let id = self.finish_inspection(task, document)?.id;
+        let result = (|| {
+            let (_, task) = self.analysis_task(&id, false)?;
+            if let Some(task) = task {
+                let result = task.run();
+                self.finish_analysis(task, result);
+            }
+            ensure!(
+                self.rule_library()?.revision == library.revision,
+                "Rules changed during analysis; run Tracksmith Edit again"
+            );
+            let preview = self.preview_rules(super::rules::model::RulePreviewRequest {
+                inspection_id: id.clone(),
+                profile_id,
+                manual_edits: vec![],
+                test_rule: None,
+                test_library: Some(library),
+            })?;
+            if preview.proposals.is_empty() {
+                return Ok(0);
+            }
+            let plan = self.plan(&id, preview.proposals.into_iter().map(|p| p.edit).collect())?;
+            let changes = plan.changes.len();
+            if changes == 0 {
+                self.plans.remove(&plan.id);
+                return Ok(0);
+            }
+            let report = self.save(&plan.id)?;
+            ensure!(
+                report.success,
+                "Save needs attention. See operations/{}.json in the Tracksmith configuration directory.",
+                report.operation_id
+            );
+            Ok(changes)
+        })();
+        self.snapshots.remove(&id);
+        result
+    }
     pub fn save(&mut self, plan_id: &str) -> Result<SaveReport> {
         self.prune();
         // Plans are single use, including failed preflight attempts.

@@ -40,10 +40,15 @@ powershell -ExecutionPolicy Bypass -File scripts/build.ps1 -Release
 .\target\release\tracksmith.exe
 ```
 
-The executable opens the browser interface and a notification-area icon. Its session URL contains a per-process credential in the URL fragment;
-the interface stores it in that tab's session storage and removes it from the address bar. A service
-restart requires opening the new session link. Closing the browser leaves the service running;
-exit through the tray or Settings. An active write and verification finish before shutdown.
+The executable opens the browser interface and a notification-area icon. Use
+**Open Tracksmith** from the tray once in your browser profile, then pin the tab.
+The browser remembers the connection for that local address. The pinned tab
+reconnects when Tracksmith starts on the same port, even if the browser restores
+the tab first. If you are upgrading from an older version, open Tracksmith from
+the tray once and reload your existing pinned tab.
+
+Closing the browser leaves the service running. Exit through the tray or Settings.
+An active write and verification finish before shutdown.
 Use `--background` to suppress browser opening, and `--no-tray` for automation.
 A second invocation reuses the instance for the same configuration folder. An optional file/folder
 argument queues an Explorer selection for explicit opening without discarding editor drafts.
@@ -108,6 +113,12 @@ provides opt-in current-user startup and Explorer menus for MKV/MKA files and fo
 file association changes. Keep a portable executable at a stable path before enabling integrations.
 The single-instance launch channel uses an additional credential unavailable to browser code;
 an authenticated browser request alone cannot grant an arbitrary launch path.
+
+**Tracksmith Edit** works on one MKV or MKA file. Find it under **Show more
+options** on Windows 11, or open that menu directly with Shift + right-click.
+The command applies the active profile if it stages rules on open, then saves
+and verifies the changes in place. An unchanged file produces no write.
+See [enabling Tracksmith Edit](docs/EXPLORER.md).
 
 ### Packages
 

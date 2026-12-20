@@ -108,26 +108,50 @@ pub fn configure_integration(input: Integration) -> anyhow::Result<Integration> 
         let output = registry(&["delete", RUN_KEY, "/v", "Tracksmith", "/f"])?;
         anyhow::ensure!(output.status.success(), "Could not remove startup entry");
     }
-    for suffix in [
-        "SystemFileAssociations\\.mkv",
-        "SystemFileAssociations\\.mka",
-        "Directory",
-        "Directory\\Background",
+    for (suffix, verb, label, arguments) in [
+        (
+            "SystemFileAssociations\\.mkv",
+            "Open",
+            "Open in Tracksmith",
+            "-- \"%1\"",
+        ),
+        (
+            "SystemFileAssociations\\.mka",
+            "Open",
+            "Open in Tracksmith",
+            "-- \"%1\"",
+        ),
+        ("Directory", "Open", "Open in Tracksmith", "-- \"%1\""),
+        (
+            "Directory\\Background",
+            "Open",
+            "Open in Tracksmith",
+            "-- \"%V\"",
+        ),
+        (
+            "SystemFileAssociations\\.mkv",
+            "Edit",
+            "Tracksmith Edit",
+            "--edit -- \"%1\"",
+        ),
+        (
+            "SystemFileAssociations\\.mka",
+            "Edit",
+            "Tracksmith Edit",
+            "--edit -- \"%1\"",
+        ),
     ] {
-        let key = format!("{CLASSES}\\{suffix}\\shell\\Tracksmith.Open");
+        let key = format!("{CLASSES}\\{suffix}\\shell\\Tracksmith.{verb}");
         if input.explorer {
-            default(&key, "Open in Tracksmith")?;
+            default(&key, label)?;
             set(&key, "Icon", &format!("\"{exe}\",0"))?;
+            if verb == "Edit" {
+                set(&key, "NeverDefault", "")?;
+                set(&key, "MultiSelectModel", "Single")?;
+            }
             default(
                 &format!("{key}\\command"),
-                &format!(
-                    "\"{exe}\" -- \"{}\"",
-                    if suffix.ends_with("Background") {
-                        "%V"
-                    } else {
-                        "%1"
-                    }
-                ),
+                &format!("\"{exe}\" {arguments}"),
             )?;
         } else if registry(&["query", &key])?.status.success() {
             let output = registry(&["delete", &key, "/f"])?;

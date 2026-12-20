@@ -1,7 +1,12 @@
 # Security and data handling
 
 Tracksmith runs on Windows and serves its interface on IPv4 loopback only. API
-requests require a per-process credential and exact local Host/Origin checks.
+requests require a bearer credential and exact local Host/Origin checks. Tracksmith
+keeps the browser credential in `browser.key` in its configuration directory.
+The launch link passes it in a fragment, and the interface removes it from the
+address bar after storing it for that local origin. This lets the browser reconnect
+after a restart. The native launch channel also requires a separate per-process
+credential.
 Media access comes from native selection, explicit configured locations or retained
 history. Updates contact the configured GitHub Releases repository only on request.
 Media paths and inspection results are not sent to an external service.
@@ -17,5 +22,5 @@ contents or exact original bytes. Keep backups appropriate to your media library
 Inspection utilities are external prerequisites and should be kept up to date.
 
 For a security issue, use GitHub's private vulnerability reporting if enabled on
-this repository. Public bug reports should omit session URLs, session.json,
+this repository. Public bug reports should omit session URLs, session.json, browser.key,
 credentials and private media paths. Include only a minimal anonymised reproduction.

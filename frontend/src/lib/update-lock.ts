@@ -46,29 +46,17 @@ export function createUpdateGuard(manager: LockManager, key: string) {
   }
   return { hold, leave, run };
 }
-let guard: Promise<ReturnType<typeof createUpdateGuard>> | undefined;
+let guard: ReturnType<typeof createUpdateGuard> | undefined;
 function getGuard() {
-  if (!guard)
-    guard = (async () => {
-      if (!navigator.locks)
-        throw new Error(
-          "This browser cannot coordinate update restarts. Use the downloaded installer instead.",
-        );
-      const token = sessionStorage.getItem("tracksmith.session") ?? "";
-      const digest = await crypto.subtle.digest(
-        "SHA-256",
-        new TextEncoder().encode(token),
-      );
-      const scope = Array.from(new Uint8Array(digest), (b) =>
-        b.toString(16).padStart(2, "0"),
-      ).join("");
-      return createUpdateGuard(navigator.locks, `tracksmith-tabs-${scope}`);
-    })();
-  return guard;
+  if (!navigator.locks)
+    throw new Error(
+      "This browser cannot coordinate update restarts. Use the downloaded installer instead.",
+    );
+  return (guard ??= createUpdateGuard(navigator.locks, "tracksmith-tabs"));
 }
 export async function holdUpdateTabLock() {
-  if (navigator.locks) await (await getGuard()).hold();
+  if (navigator.locks) await getGuard().hold();
 }
 export async function withUpdateTabLock<T>(task: () => Promise<T>) {
-  return (await getGuard()).run(task);
+  return getGuard().run(task);
 }

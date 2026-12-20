@@ -21,6 +21,7 @@ try {
     Copy-Item -LiteralPath (Join-Path $repoRoot 'docs/NAMING.md') -Destination (Join-Path $stage 'docs')
     Copy-Item -LiteralPath (Join-Path $repoRoot 'docs/REAL-WORLD-TESTING.md') -Destination (Join-Path $stage 'docs')
     Copy-Item -LiteralPath (Join-Path $repoRoot 'docs/UPDATES.md') -Destination (Join-Path $stage 'docs')
+    Copy-Item -LiteralPath (Join-Path $repoRoot 'docs/EXPLORER.md') -Destination (Join-Path $stage 'docs')
     Compress-Archive -Path "$stage/*" -DestinationPath (Join-Path $output "Tracksmith-$Version-portable.zip") -Force
 } finally {
     $resolvedStage = [IO.Path]::GetFullPath($stage)
